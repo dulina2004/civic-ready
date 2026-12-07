@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { PublicFooter, PublicHeader } from '@/src/components/layout/AppShell';
-import { UnofficialNotice } from '@/src/components/shared/UnofficialNotice';
-import { Button } from '@/src/components/ui/button';
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/src/components/ui/card';
+import { Button, buttonVariants } from '@/src/components/ui/button';
+import { Card } from '@/src/components/ui/card';
 import { Input, Skeleton } from '@/src/components/ui/primitives';
 import { civicApi } from '@/src/lib/api/civicApi';
 import { useI18n } from '@/src/lib/i18n';
@@ -21,7 +20,7 @@ const CATEGORIES: Array<{ id: 'all' | ServiceCategory; label: string }> = [
 export default function ServicesPage() {
   const { t, language } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [query, setQuery] = useState(searchParams.get('q') || '');
+  const query = searchParams.get('q') ?? '';
   const [category, setCategory] = useState<'all' | ServiceCategory>('all');
   const [catalogue, setCatalogue] = useState<GovernmentService[]>([]);
   const [error, setError] = useState('');
@@ -50,20 +49,14 @@ export default function ServicesPage() {
   }, []);
 
   const handleQueryChange = (value: string) => {
-    setQuery(value);
-    if (value.trim()) {
-      setSearchParams({ q: value });
-    } else {
-      setSearchParams({});
-    }
+    setSearchParams(value ? { q: value } : {}, { replace: true, preventScrollReset: true });
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <PublicHeader />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-10 sm:px-6">
-        {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:space-y-7 sm:px-6 sm:py-10">
         <div className="space-y-2">
           <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {t('services.title')}
@@ -73,8 +66,6 @@ export default function ServicesPage() {
           </p>
         </div>
 
-        <UnofficialNotice />
-
         <div className="space-y-4">
           <div className="relative max-w-xl">
             <Search
@@ -82,16 +73,17 @@ export default function ServicesPage() {
               aria-hidden="true"
             />
             <Input
+              type="search"
               aria-label={t('services.searchPlaceholder')}
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
               placeholder={t('services.searchPlaceholder')}
-              className="pl-10"
+              className="min-h-11 pl-10 text-base"
             />
           </div>
 
           <div
-            role="tablist"
+            role="group"
             aria-label="Service categories"
             className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900"
           >
@@ -99,11 +91,10 @@ export default function ServicesPage() {
               <button
                 key={cat.id}
                 type="button"
-                role="tab"
-                aria-selected={category === cat.id}
+                aria-pressed={category === cat.id}
                 onClick={() => setCategory(cat.id)}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer',
+                  'min-h-11 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer',
                   category === cat.id
                     ? 'bg-blue-700 text-white dark:bg-blue-600'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -125,21 +116,24 @@ export default function ServicesPage() {
               </Card>
             ))}
           </div>
+        ) : error ? (
+          <Card className="space-y-3 p-5">
+            <p role="alert">{error}</p>
+            <Button variant="outline" onClick={() => window.location.reload()}>Try again</Button>
+          </Card>
         ) : services.length === 0 ? (
-          <Card className="p-10 text-center">
+          <Card className="p-5 text-center sm:p-10">
             <p className="text-base font-medium text-slate-900 dark:text-white">
               No matching government services found
             </p>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               Try clearing your search filter or ask the AI Assistant directly.
             </p>
-            <div className="mt-4 flex justify-center gap-3">
-              <Button variant="outline" onClick={() => { setQuery(''); setCategory('all'); }}>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <Button variant="outline" onClick={() => { handleQueryChange(''); setCategory('all'); }}>
                 Reset filters
               </Button>
-              <Link to="/assistant">
-                <Button>{t('services.askAssistant')}</Button>
-              </Link>
+              <Link className={buttonVariants()} to="/assistant">{t('services.askAssistant')}</Link>
             </div>
           </Card>
         ) : (
@@ -152,26 +146,14 @@ export default function ServicesPage() {
                   ? service.nameTa
                   : service.name;
               return (
-                <Card key={service.id} className="flex flex-col justify-between">
-                  <CardHeader>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {service.department} <span aria-hidden="true">·</span> {t('common.demoBadge')}
-                    </p>
-                    <CardTitle className="text-base">{title}</CardTitle>
-                    <CardDescription className="pt-1">{service.shortDescription}</CardDescription>
-                  </CardHeader>
-                  <CardFooter>
-                    <span className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
-                      {service.requirements.length} required items
-                    </span>
-                    <Link to={`/services/${service.id}`}>
-                      <Button size="sm" variant="outline">
-                        {t('common.viewDetails')}
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Button>
-                    </Link>
-                  </CardFooter>
-                </Card>
+                <Link key={service.id} to={`/services/${service.id}`} className="flex h-full items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-blue-500 hover:bg-blue-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800">
+                  <div className="min-w-0">
+                    <p className="text-sm text-slate-600 dark:text-slate-400">{service.department}</p>
+                    <h2 className="mt-1 font-display text-lg font-bold">{title}</h2>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{service.shortDescription}</p>
+                  </div>
+                  <ArrowRight size={18} className="mt-1 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                </Link>
               );
             })}
           </div>

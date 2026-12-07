@@ -4,7 +4,7 @@ import { WorkspaceShell } from '@/src/components/layout/AppShell';
 import { ReadinessBarChart } from '@/src/components/readiness/ReadinessChart';
 import { StatusIndicator } from '@/src/components/shared/StatusIndicator';
 import { UnofficialNotice } from '@/src/components/shared/UnofficialNotice';
-import { Button } from '@/src/components/ui/button';
+import { buttonVariants } from '@/src/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Progress } from '@/src/components/ui/primitives';
 import { supportedServices } from '@/src/data/services/registry';
@@ -13,26 +13,19 @@ import { useI18n } from '@/src/lib/i18n';
 import { maskIdNumber } from '@/src/lib/security/masking';
 import { formatDateShort } from '@/src/lib/utils';
 
+const chartLabels: Record<string, string> = {
+  'passport-new': 'Passport',
+  'birth-certificate-copy': 'Birth certificate',
+  'driving-licence-new': 'Driving licence',
+};
+
 export default function DashboardPage() {
   const { t } = useI18n();
   const { user, sessions, documents, reports } = useAppState();
 
-  const chartData = sessions.map((session) => {
+  const chartData = sessions.flatMap((session) => {
     const report = reports.find((r) => r.id === session.latestReportId);
-    const shortNameMap: Record<string, string> = {
-      'passport-new': 'Passport',
-      'passport-renewal': 'Passport Renewal',
-      'nic-application': 'NIC',
-      'birth-certificate': 'Birth Cert.',
-      'marriage-certificate': 'Marriage Cert.',
-      'driving-licence': 'Driving Licence',
-      'police-clearance': 'Police Clearance',
-      'grama-niladhari-residence': 'GN Residence',
-    };
-    return {
-      name: shortNameMap[session.serviceId] || session.serviceName.slice(0, 14),
-      score: report ? report.overallScore : Math.round((session.completedSteps.length / 7) * 100),
-    };
+    return report ? [{ name: chartLabels[session.serviceId] ?? session.serviceName, score: report.overallScore }] : [];
   });
 
   const latestReport = reports[0];
@@ -42,36 +35,30 @@ export default function DashboardPage() {
       title={t('dashboard.title')}
       breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('nav.dashboard') }]}
       actions={
-        <Link to="/assistant">
-          <Button size="sm">
-            <MessageSquare className="h-4 w-4" aria-hidden="true" />
-            {t('dashboard.openAssistant')}
-          </Button>
+        <Link to="/assistant" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          {t('dashboard.openAssistant')}
         </Link>
       }
     >
       <div className="space-y-6">
-        <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50 p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="space-y-1">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Welcome back, {user.name} · {user.district || 'Sri Lanka'}
+              {user.name} · {user.district || 'Sri Lanka'}
             </p>
             <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
               {t('dashboard.subtitle')}
             </h2>
           </div>
-          <div className="flex flex-wrap gap-2.5 shrink-0">
-            <Link to="/services/passport-new">
-              <Button variant="default" size="sm">
-                <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                {t('dashboard.continuePrep')}
-              </Button>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/services" className={buttonVariants({ size: 'sm' })}>
+              <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+              {t('landing.ctaExplore')}
             </Link>
-            <Link to="/documents">
-              <Button variant="outline" size="sm">
-                <FolderOpen className="h-4 w-4" aria-hidden="true" />
-                {t('nav.documents')}
-              </Button>
+            <Link to="/documents" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              <FolderOpen className="h-4 w-4" aria-hidden="true" />
+              {t('nav.documents')}
             </Link>
           </div>
         </div>
@@ -127,17 +114,13 @@ export default function DashboardPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <Link to={`/applications/${session.id}`}>
-                          <Button size="sm" variant="outline">
-                            {t('dashboard.continuePrep')}
-                          </Button>
+                        <Link to={`/applications/${session.id}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                          {t('dashboard.continuePrep')}
                         </Link>
                         {report && (
-                          <Link to={`/reports/${report.id}`}>
-                            <Button size="sm" variant="ghost">
-                              {t('dashboard.viewReport')}
-                              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                            </Button>
+                          <Link to={`/reports/${report.id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                            {t('dashboard.viewReport')}
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                         )}
                       </div>
@@ -156,7 +139,9 @@ export default function DashboardPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ReadinessBarChart data={chartData} />
+              {chartData.length ? <ReadinessBarChart data={chartData} /> : (
+                <p className="text-sm text-slate-600 dark:text-slate-300">Complete a readiness check to see your results here.</p>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -203,7 +188,7 @@ export default function DashboardPage() {
             <CardContent className="divide-y divide-slate-200 dark:divide-slate-800">
               {documents.length === 0 ? (
                 <p className="text-sm text-slate-500">
-                  No documents uploaded yet. Open Document Vault to add files.
+                  Analyzed sample documents appear here.
                 </p>
               ) : (
                 documents.slice(0, 5).map((doc) => {

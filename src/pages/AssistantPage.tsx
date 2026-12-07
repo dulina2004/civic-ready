@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ExternalLink,
+  MessageSquare,
   MessageSquarePlus,
   Send,
 } from 'lucide-react';
@@ -16,13 +17,7 @@ import { useI18n } from '@/src/lib/i18n';
 import { findService, serviceRegistry } from '@/src/data/services/registry';
 import { cn } from '@/src/lib/utils';
 
-const SUGGESTED_PROMPTS = [
-  ...serviceRegistry.map((definition) => definition.suggestedQuestion),
-  'What documents do I need for a passport?',
-  'Can I apply for a passport online?',
-  'What should I do if a required passport document is missing?',
-  'Where can I find official passport application instructions?',
-];
+const SUGGESTED_PROMPTS = serviceRegistry.map((definition) => definition.suggestedQuestion);
 
 export default function AssistantPage() {
   const { t, language } = useI18n();
@@ -38,7 +33,7 @@ export default function AssistantPage() {
   const [sending, setSending] = useState(false);
   const [autoReply, setAutoReply] = useState(false);
   const [sendError, setSendError] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
 
   const activeConversation =
     conversations.find((c) => c.id === activeConvId) ?? conversations[0];
@@ -51,8 +46,8 @@ export default function AssistantPage() {
   }, [searchParams, activeConversation]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeConversation?.messages.length]);
+    if (messagesRef.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+  }, [activeConversation?.id, activeConversation?.messages.length, sending]);
 
   const handleNewConversation = () => {
     const created = createConversation(language);
@@ -92,78 +87,40 @@ export default function AssistantPage() {
       title={t('assistant.title')}
       breadcrumbs={[{ label: t('nav.home'), to: '/' }, { label: t('nav.assistant') }]}
       actions={
-        <Button size="sm" variant="outline" onClick={handleNewConversation}>
+        <Button size="sm" variant="outline" onClick={handleNewConversation} disabled={sending}>
           <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
           {t('assistant.newChat')}
         </Button>
       }
     >
-      <div className="grid min-h-[640px] grid-cols-1 overflow-hidden rounded-xl border border-slate-200 bg-white lg:grid-cols-12 dark:border-slate-800 dark:bg-slate-900">
-        {/* Conversation Sidebar */}
-        <aside className="border-b border-slate-200 p-4 lg:col-span-3 lg:border-b-0 lg:border-r dark:border-slate-800">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              {t('assistant.conversations')}
-            </h2>
-          </div>
-
-          <div className="space-y-1.5">
-            {conversations.map((conv) => (
-              <button
-                key={conv.id}
-                type="button"
-                onClick={() => setActiveConvId(conv.id)}
-                className={cn(
-                  'w-full rounded-lg px-3 py-2 text-left text-xs transition-colors cursor-pointer',
-                  conv.id === activeConversation?.id
-                    ? 'bg-blue-50 font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                )}
-              >
-                <p className="truncate">{conv.title}</p>
-                <p className="mt-0.5 text-[11px] font-normal text-slate-500 tabular-nums dark:text-slate-400">
-                  {conv.messages.length} messages
-                </p>
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
-            <p className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t('assistant.suggestedTitle')}
-            </p>
-            <div className="flex flex-col gap-1.5">
-              {SUGGESTED_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => void handleSend(prompt)}
-                  className="rounded-lg border border-slate-200 px-2.5 py-2 text-left text-xs text-slate-700 transition-colors hover:border-blue-700 hover:bg-blue-50/40 dark:border-slate-800 dark:text-slate-300 dark:hover:border-blue-500 cursor-pointer"
-                >
-                  {prompt}
-                </button>
+      <div className="mx-auto max-w-4xl space-y-3">
+        {conversations.length > 1 && (
+          <details className="rounded-xl border border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">{t('assistant.conversations')}</summary>
+            <div className="flex flex-wrap gap-2 pb-3">
+              {conversations.map((conv) => (
+                <Button key={conv.id} size="sm" variant={conv.id === activeConversation?.id ? 'default' : 'outline'}
+                  aria-pressed={conv.id === activeConversation?.id} disabled={sending}
+                  onClick={() => { setActiveConvId(conv.id); setInputText(''); setSendError(''); }}>
+                  {conv.title}
+                </Button>
               ))}
             </div>
-          </div>
-        </aside>
-
-        {/* Active Chat Area */}
-        <section className="flex min-w-0 flex-col lg:col-span-9">
-          <div className="border-b border-slate-200 bg-slate-50/60 px-5 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-400">
-            Simulated RAG guidance in English, Sinhala, and Tamil · Reference data only (not official government advice)
-          </div>
-
-          <div className="flex-1 space-y-5 overflow-y-auto p-5 max-h-[540px]">
+          </details>
+        )}
+        <section aria-label={t('assistant.title')} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div ref={messagesRef} role="log" aria-label="Chat messages" className="max-h-[55dvh] min-h-40 space-y-4 overflow-y-auto overscroll-contain p-4 sm:max-h-[60dvh] sm:p-6">
             {!activeConversation || activeConversation.messages.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+              <div className="flex flex-col items-start py-3 sm:items-center sm:py-8 sm:text-center">
+                <MessageSquare size={26} className="mb-3 text-blue-700 dark:text-blue-300" aria-hidden="true" />
                 <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-                  Ask about any Sri Lankan citizen service
+                  What are you applying for?
                 </h2>
                 <p className="mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-400">
-                  Start by asking a question or picking a topic below to receive tailored checklists and readiness steps.
+                  Ask about passports, birth certificate copies, or first-time driving licences.
                 </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  {SUGGESTED_PROMPTS.slice(0, 3).map((prompt) => (
+                <div className="mt-4 grid w-full gap-2 sm:w-auto">
+                  {SUGGESTED_PROMPTS.map((prompt) => (
                     <Button
                       key={prompt}
                       size="sm"
@@ -299,7 +256,7 @@ export default function AssistantPage() {
                 </div>
               ))
             )}
-            <div ref={messagesEndRef} />
+            {sending && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Looking up guidance…</p>}
           </div>
 
           <form
@@ -307,7 +264,7 @@ export default function AssistantPage() {
               e.preventDefault();
               void handleSend();
             }}
-            className="border-t border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+            className="rounded-b-2xl border-t border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
           >
             <p className="mb-2 text-xs text-slate-600 dark:text-slate-400">{t('workflow.chatPrivacy')}</p>
             <label className="mb-2 flex items-center gap-2 text-xs">
@@ -321,11 +278,11 @@ export default function AssistantPage() {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={t('workflow.askService')}
-                className="min-w-0 flex-1"
+                className="min-h-11 min-w-0 flex-1 text-base"
                 disabled={sending}
                 maxLength={1200}
               />
-              <Button type="submit" disabled={sending || !inputText.trim()}>
+              <Button type="submit" aria-label={t('assistant.send')} disabled={sending || !inputText.trim()}>
                 <Send className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">{t('assistant.send')}</span>
               </Button>

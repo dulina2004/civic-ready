@@ -54,7 +54,7 @@ export default function ReportPage() {
         { label: 'Readiness Report' },
       ]}
       actions={
-        <div className="flex items-center gap-2 no-print">
+        <div className="flex flex-wrap items-center gap-2 no-print">
           <Button size="sm" variant="outline" onClick={handleExportJson}>
             <Download className="h-4 w-4" aria-hidden="true" />
             Export JSON
@@ -108,43 +108,27 @@ export default function ReportPage() {
           </CardContent>
         </Card>
 
-        {/* Requirement Breakdown Table */}
+        {/* Requirement breakdown */}
         <Card>
           <CardHeader>
             <CardTitle>Requirement Breakdown</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    <th className="py-2.5 pr-4 font-medium">Requirement</th>
-                    <th className="py-2.5 pr-4 font-medium">Type</th>
-                    <th className="py-2.5 pr-4 font-medium">Status</th>
-                    <th className="py-2.5 font-medium">Notes</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {report.validationResults.map((row) => (
-                    <tr key={row.requirementId}>
-                      <td className="py-3 pr-4 font-medium text-slate-900 dark:text-slate-100">
-                        {row.requirementTitle}
-                      </td>
-                      <td className="py-3 pr-4 text-xs text-slate-600 dark:text-slate-400">
-                        {definition?.service.requirements.find((item) => item.id === row.requirementId)?.appliesWhen
-                          ? 'Conditional, applies' : row.mandatory ? 'Mandatory' : 'Optional'}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <StatusIndicator status={row.status} />
-                      </td>
-                      <td className="py-3 text-xs text-slate-600 dark:text-slate-400">
-                        {row.notes}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+              {report.validationResults.map((row) => (
+                <li key={row.requirementId} className="grid gap-2 py-4 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                  <div>
+                    <p className="font-semibold">{row.requirementTitle}</p>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                      {definition?.service.requirements.find((item) => item.id === row.requirementId)?.appliesWhen
+                        ? 'Conditional, applies' : row.mandatory ? 'Mandatory' : 'Optional'}
+                    </p>
+                  </div>
+                  <div><StatusIndicator status={row.status} /></div>
+                  {row.notes && <p className="text-sm leading-relaxed text-slate-600 sm:col-span-2 dark:text-slate-400">{row.notes}</p>}
+                </li>
+              ))}
+            </ul>
             {!!report.unresolvedConditions?.length && (
               <div className="mt-4 text-sm">
                 <p className="font-medium">Unresolved checklist questions</p>

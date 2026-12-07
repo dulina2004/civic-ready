@@ -53,9 +53,40 @@ const click = (text) => until(() => evaluate(`(() => {
   if (item) item.click();
   return Boolean(item);
 })()`), `click ${text}`);
-async function assertMobileLayout(page) {
-  const width = await evaluate('document.documentElement.scrollWidth');
-  assert.ok(width <= 392, `${page} overflows the 390 px viewport (content width ${width})`);
+async function assertLayout(page) {
+  const { content, viewport } = await evaluate('({ content: document.documentElement.scrollWidth, viewport: window.innerWidth })');
+  assert.ok(content <= viewport + 1, `${page} overflows the ${viewport} px viewport (content width ${content})`);
+}
+async function setField(selector, value) {
+  await evaluate(`(() => {
+    const field = document.querySelector(${JSON.stringify(selector)});
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, ${JSON.stringify(value)});
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+}
+async function checkPublicNavigation(width) {
+  await cdp('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: width < 768 });
+  await cdp('Page.navigate', { url: base });
+  await visible('Supported services');
+  await assertLayout('Home');
+  await setField('#landing-service-search', 'driving');
+  await click('Find Service');
+  await visible('First-time light-vehicle driving licence');
+  assert.ok(!(await evaluate('document.querySelector("main").innerText')).includes('First-time ordinary passport'));
+  await assertLayout('Filtered catalogue');
+  await setField('main input[type=search]', 'no matching result');
+  await visible('No matching government services found');
+  await click('Reset filters');
+  await visible('First-time ordinary passport');
+  assert.equal(await evaluate('new URL(location.href).search'), '');
+  if (width < 1024) await click('Open navigation menu');
+  await click('AI Assistant');
+  await visible('What are you applying for?');
+  await assertLayout('Assistant');
+  await setField('input[aria-label="Ask AI Assistant"]', 'How do I apply for police clearance?');
+  await click('Send');
+  await visible('does not have a reviewed guide');
+  await assertLayout('Assistant response');
 }
 async function selectRadio(name, value) {
   await until(() => evaluate(`(() => {
@@ -71,7 +102,7 @@ async function checkExpandedGuides() {
   ]) {
     await cdp('Page.navigate', { url: `${base}/services/${id}` });
     await visible(title);
-    await assertMobileLayout(title);
+    await assertLayout(title);
     await click('Start document readiness check');
     await click('Eligibility');
     await selectRadio('scopeConfirmed', 'yes');
@@ -79,9 +110,46 @@ async function checkExpandedGuides() {
     await click('Checklist');
     await visible('Step 3 of 7');
     await visible(expected);
-    await assertMobileLayout(`${title} checklist`);
+    await assertLayout(`${title} checklist`);
+    await click('Upload');
+    await visible('Step 4 of 7');
+    assert.equal(await evaluate('[...document.querySelectorAll("button")].find(button => button.textContent.trim() === "Analyze sample").disabled'), true);
+    await assertLayout(`${title} upload`);
+    await click('Analysis');
+    await click('Calculate Readiness Results');
+    await visible('Step 6 of 7');
+    await click('Open Printable Report');
+    await visible('Requirement Breakdown');
+    await assertLayout(`${title} report`);
+    const print = await cdp('Page.printToPDF', { printBackground: true });
+    assert.equal(Buffer.from(print.data, 'base64').subarray(0, 5).toString(), '%PDF-');
   }
-  console.log('Chromium 390 px expanded guides verified: service details, routing and service-specific checklist conditions.');
+  await click('Open navigation menu');
+  await click('Dashboard');
+  await visible('Citizen Dashboard');
+  await assertLayout('Dashboard with assessment');
+  await click('Open navigation menu');
+  await click('Documents');
+  await visible('No documents have been analyzed');
+  await assertLayout('Documents');
+  await click('Open navigation menu');
+  await click('Settings');
+  await click('Dark');
+  assert.equal(await evaluate('document.documentElement.classList.contains("dark")'), true);
+  await assertLayout('Dark settings');
+  await cdp('Page.navigate', { url: base });
+  for (const language of ['si', 'ta']) {
+    await until(() => evaluate(`(() => {
+      const selector = document.querySelector('header select');
+      if (!selector) return false;
+      selector.value = '${language}';
+      selector.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`), 'language selector');
+    await until(() => evaluate(`document.documentElement.lang === '${language}'`), 'selected page language');
+    await assertLayout(`Home in ${language}`);
+  }
+  console.log('Chromium 390 px verified: expanded guides, upload controls, readiness reports, PDF print, dashboard, documents, dark mode and language switching.');
 }
 
 try {
@@ -101,6 +169,11 @@ try {
   });
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   if (process.env.CIVICREADY_GUIDES_ONLY === '1') {
+    await cdp('Network.enable');
+    await cdp('Network.setBlockedURLs', { urls: ['https://fonts.googleapis.com/*', 'https://fonts.gstatic.com/*'] });
+    for (const width of [320, 390, 768, 1440]) await checkPublicNavigation(width);
+    console.log('Chromium public journeys verified at 320, 390, 768 and 1440 px.');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await checkExpandedGuides();
   } else {
     await cdp('Page.navigate', { url: base + '/assistant' });
@@ -109,7 +182,7 @@ try {
     await visible('Open the passport checklist', 34_000);
     const sourceHrefs = await evaluate(`[...document.querySelectorAll('a[href*="immigration.gov.lk"]')].map(a => a.href)`);
     assert.ok(sourceHrefs.length > 0 && sourceHrefs.every((href) => new URL(href).hostname === 'www.immigration.gov.lk'));
-    await assertMobileLayout('Assistant');
+    await assertLayout('Assistant');
     await click('Open the passport checklist');
     await click('Start document readiness check');
     await visible('Step 1 of 7');
@@ -150,7 +223,7 @@ try {
     await visible('100%');
     await click('Open Printable Report');
     await visible('100%');
-    await assertMobileLayout('Report');
+    await assertLayout('Report');
     const print = await cdp('Page.printToPDF', { printBackground: true });
     assert.equal(Buffer.from(print.data, 'base64').subarray(0, 5).toString(), '%PDF-');
     console.log('Chromium 390 px live passport journey verified: source citations, four synthetic analyses, 100% and PDF print.');

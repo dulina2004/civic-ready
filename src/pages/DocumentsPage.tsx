@@ -19,7 +19,7 @@ export default function DocumentsPage() {
 
   return (
     <WorkspaceShell
-      title="Document Vault"
+      title={t('nav.documents')}
       breadcrumbs={[{ label: t('nav.dashboard'), to: '/dashboard' }, { label: t('nav.documents') }]}
     >
       <div className="space-y-6">
@@ -28,9 +28,9 @@ export default function DocumentsPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-5">
             <CardHeader>
-              <CardTitle>Add synthetic evidence</CardTitle>
+              <CardTitle>Check a sample document</CardTitle>
               <CardDescription>
-                Choose a service checklist item before sending a sample to Gemini.
+                Open a service checklist and choose the document you want to check.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -47,7 +47,7 @@ export default function DocumentsPage() {
             </CardHeader>
             <CardContent>
               {documents.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-500 dark:border-slate-800">
+                <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-sm text-slate-600 sm:p-10 dark:border-slate-800 dark:text-slate-300">
                   No documents have been analyzed in this session.
                 </div>
               ) : (

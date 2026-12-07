@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, ExternalLink, FileCheck2, MessageSquare } from 'lucide-react';
 import { PublicFooter, PublicHeader } from '@/src/components/layout/AppShell';
 import { UnofficialNotice } from '@/src/components/shared/UnofficialNotice';
-import { Button } from '@/src/components/ui/button';
+import { Button, buttonVariants } from '@/src/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Skeleton } from '@/src/components/ui/primitives';
 import { useAppState } from '@/src/features/store/AppStateContext';
@@ -47,10 +47,10 @@ export default function ServiceDetailPage() {
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <PublicHeader />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-10 sm:px-6">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 py-5 sm:space-y-7 sm:px-6 sm:py-8">
         <Link
           to="/services"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-blue-800 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Services
@@ -76,12 +76,12 @@ export default function ServiceDetailPage() {
           </Card>
         ) : (
           <>
-            <div className="flex flex-col justify-between gap-6 border-b border-slate-200 pb-6 md:flex-row md:items-start dark:border-slate-800">
+            <div className="space-y-5 rounded-2xl border border-blue-100 bg-blue-50 p-5 sm:p-8 dark:border-slate-800 dark:bg-slate-900">
               <div className="space-y-2">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   {service.department} <span aria-hidden="true">·</span> Last reviewed {service.lastReviewed}
                 </p>
-                <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+                <h1 className="text-balance font-display text-3xl font-bold tracking-tight text-blue-950 sm:text-4xl dark:text-white">
                   {language === 'si'
                     ? service.nameSi
                     : language === 'ta'
@@ -93,17 +93,13 @@ export default function ServiceDetailPage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-3 shrink-0">
+              <div className="grid gap-2 sm:flex sm:flex-wrap">
                 <Button onClick={handleStartCheck}>
                   <FileCheck2 className="h-4 w-4" aria-hidden="true" />
                   {t('services.startReadinessCheck')}
                 </Button>
-                <Link to={`/assistant?service=${service.id}`}>
-                  <Button variant="outline">
-                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                    {t('services.askAssistant')}
-                  </Button>
-                </Link>
+                <Link to={`/assistant?service=${service.id}`} className={buttonVariants({ variant: 'outline' })}><MessageSquare className="h-4 w-4" aria-hidden="true" />
+                    {t('services.askAssistant')}</Link>
               </div>
             </div>
 

@@ -2,8 +2,8 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/src/lib/utils';
 
-const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+export const buttonVariants = cva(
+  'inline-flex max-w-full items-center justify-center gap-2 rounded-lg text-center text-sm font-semibold leading-snug transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 cursor-pointer [&>svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -19,10 +19,10 @@ const buttonVariants = cva(
           'bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 px-3 text-xs',
-        lg: 'h-11 px-6 text-sm',
-        icon: 'h-10 w-10',
+        default: 'min-h-11 px-4 py-2',
+        sm: 'min-h-11 px-3 py-2 text-sm sm:min-h-9',
+        lg: 'min-h-12 px-5 py-3',
+        icon: 'size-11',
       },
     },
     defaultVariants: {

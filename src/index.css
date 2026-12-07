@@ -1,14 +1,28 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-blue-50: #edf7f8;
+  --color-blue-100: #d9eef0;
+  --color-blue-200: #b4dde1;
+  --color-blue-300: #89c8cf;
+  --color-blue-400: #63b3bd;
+  --color-blue-500: #368694;
+  --color-blue-600: #236b79;
+  --color-blue-700: #165763;
+  --color-blue-800: #114754;
+  --color-blue-900: #103642;
+  --color-blue-950: #0d2b36;
+}
+
 @layer base {
   :root {
     --font-display: "Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
     --font-body: "Public Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-    --color-primary: #1D4ED8;
-    --color-primary-hover: #1E40AF;
+    --color-primary: #165763;
+    --color-primary-hover: #114754;
     --color-secondary: #0F172A;
     --color-canvas: #F8FAFC;
     --color-surface: #FFFFFF;
@@ -19,8 +33,15 @@
 
   html {
     font-family: var(--font-body);
-    scroll-behavior: smooth;
   }
+
+  :focus-visible {
+    outline: 2px solid light-dark(#165763, #89c8cf);
+    outline-offset: 3px;
+  }
+
+  html { color-scheme: light; }
+  html.dark { color-scheme: dark; }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);

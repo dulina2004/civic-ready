@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -54,10 +54,20 @@ function ApplicationWorkflow({ id }: { id?: string }) {
   const [uploading, setUploading] = useState(false);
   const [assessing, setAssessing] = useState(false);
 
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef<number>(undefined);
   const [activeStep, setActiveStep] = useState<number>(session?.currentStep || 1);
   const [selectedReqIdForUpload, setSelectedReqIdForUpload] = useState<string>(
     service?.requirements[0]?.id || ''
   );
+
+  useEffect(() => {
+    if (previousStep.current !== undefined && previousStep.current !== activeStep) {
+      stepHeading.current?.focus({ preventScroll: true });
+      stepHeading.current?.scrollIntoView({ block: 'start' });
+    }
+    previousStep.current = activeStep;
+  }, [activeStep]);
 
   const sessionDocs = useMemo(
     () =>
@@ -165,15 +175,10 @@ function ApplicationWorkflow({ id }: { id?: string }) {
 
         {/* Step Progress Bar */}
         <Card className="p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between text-xs text-slate-600 tabular-nums dark:text-slate-400">
-            <span className="font-medium text-slate-900 dark:text-slate-100">
-              Step {activeStep} of 7: {WORKFLOW_STEPS[activeStep - 1]?.title}
-            </span>
-            <span>{Math.round((activeStep / 7) * 100)}% workflow progress</span>
-          </div>
+          <h2 ref={stepHeading} tabIndex={-1} className="mb-3 scroll-mt-4 font-display text-base font-bold md:text-lg">Step {activeStep} of {WORKFLOW_STEPS.length} · {t(`workflow.step${activeStep}`)}</h2>
           <Progress value={Math.round((activeStep / 7) * 100)} label="Preparation workflow steps" />
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+          <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
             {WORKFLOW_STEPS.map((item) => {
               const isCurrent = item.step === activeStep;
               const isDone = session.completedSteps.includes(item.step) || item.step < activeStep;
@@ -186,7 +191,7 @@ function ApplicationWorkflow({ id }: { id?: string }) {
                   disabled={uploading || assessing}
                   onClick={() => goToStep(item.step)}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors cursor-pointer',
+                    'flex min-h-11 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors cursor-pointer',
                     isCurrent
                       ? 'border-blue-700 bg-blue-50 font-semibold text-blue-700 dark:border-blue-500 dark:bg-blue-950/60 dark:text-blue-300'
                       : isDone
@@ -195,7 +200,7 @@ function ApplicationWorkflow({ id }: { id?: string }) {
                   )}
                 >
                   <span className="font-mono text-[11px]">{item.step}.</span>
-                  <span className="truncate">{t(`workflow.step${item.step}`)}</span>
+                  <span className="leading-tight">{t(`workflow.step${item.step}`)}</span>
                 </button>
               );
             })}
@@ -288,7 +293,7 @@ function ApplicationWorkflow({ id }: { id?: string }) {
                 ))
               )}
 
-              <div className="flex justify-between pt-2">
+              <div className="flex flex-wrap justify-between gap-2 pt-2">
                 <Button variant="outline" onClick={() => goToStep(1)}>
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Back
@@ -351,7 +356,7 @@ function ApplicationWorkflow({ id }: { id?: string }) {
                 })}
               </div>
 
-              <div className="flex justify-between pt-2">
+              <div className="flex flex-wrap justify-between gap-2 pt-2">
                 <Button variant="outline" onClick={() => goToStep(2)}>
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Back
@@ -408,7 +413,7 @@ function ApplicationWorkflow({ id }: { id?: string }) {
                 />}
 
 
-                <div className="flex justify-between pt-2">
+                <div className="flex flex-wrap justify-between gap-2 pt-2">
                   <Button variant="outline" onClick={() => goToStep(3)}>
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     Back
@@ -519,7 +524,7 @@ function ApplicationWorkflow({ id }: { id?: string }) {
                 </div>
               )}
 
-              <div className="flex justify-between pt-2">
+              <div className="flex flex-wrap justify-between gap-2 pt-2">
                 <Button variant="outline" onClick={() => goToStep(4)}>
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Back
@@ -611,7 +616,7 @@ function ApplicationWorkflow({ id }: { id?: string }) {
                 </>
               )}
 
-              <div className="flex justify-between pt-2">
+              <div className="flex flex-wrap justify-between gap-2 pt-2">
                 <Button variant="outline" onClick={() => goToStep(5)}>
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Back
